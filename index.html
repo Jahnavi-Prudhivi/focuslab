@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoodStudy - Plan Your Study Session</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- B prototype is the default variant for this workspace -->
+    <div class="app-container layout-cozy b-variant">
+        <!-- Home Screen -->
+        <div id="homeScreen" class="screen active">
+            <button class="back-btn" onclick="goBack()">←</button>
+            <div class="screen-content">
+                <h1 class="welcome-title">Welcome User!</h1> 
+                <p class="screen-question">How would you rate your feelings today?</p>
+                
+                <!-- Mood slider (B-version): single, calming control with emoji labels -->
+                <div class="mood-slider-wrapper">
+                    <div class="mood-slider-labels">
+                        <span class="mood-emoji">😠</span>
+                        <span class="mood-emoji">😰</span>
+                        <span class="mood-emoji">😴</span>
+                        <span class="mood-emoji">😌</span>
+                        <span class="mood-emoji">😊</span>
+                    </div>
+                    <input id="moodSlider" class="mood-slider" type="range" min="1" max="5" step="1" value="4" aria-label="Mood slider" />
+                    <div id="moodSelectedText" class="mood-selected-text" aria-live="polite">Content</div>
+                </div>
+
+                <button class="skip-btn" onclick="skipToTasks()">SKIP →</button>
+            </div>
+        </div>
+
+        <!-- Hours Selection Screen -->
+        <div id="hoursScreen" class="screen">
+            <button class="back-btn" onclick="goBack()">←</button>
+            <div class="screen-content">
+                <p class="screen-question">How many hours do you think you can work today?</p>
+                
+                <div class="hours-options">
+                    <button class="hours-btn" onclick="selectHours(2.5)">2 - 3 hours</button>
+                    <button class="hours-btn" onclick="selectHours(3.5)">3 - 4 hours</button>
+                    <button class="hours-btn" onclick="selectHours(4.5)">4 - 5 hours</button>
+                    <button class="hours-btn" onclick="selectHours(5.5)">5 - 6 hours</button>
+                    <button class="hours-btn" onclick="selectHours(6.5)">6 - 7 hours</button>
+                    <button class="hours-btn" onclick="selectHours(7.5)">7 - 8 hours</button>
+                </div>
+
+                <button class="skip-btn" onclick="goToScreen('planScreen')">SKIP →</button>
+            </div>
+        </div>
+
+        <!-- Plan Type Selection Screen -->
+        <div id="planScreen" class="screen">
+            <button class="back-btn" onclick="goBack()">←</button>
+            <div class="screen-content">
+                <p class="screen-question">Do you want to study with your own plan?</p>
+                
+                <div class="plan-options">
+                    <button class="plan-btn plan-own" onclick="selectPlanType('own')">
+                        📋 I have a schedule I want to follow already!
+                    </button>
+                    <button class="plan-btn plan-generate" onclick="selectPlanType('generate')">
+                        ✨ Make a schedule for me!
+                    </button>
+                    <button class="plan-btn plan-timer" onclick="selectPlanType('justTimer')">
+                        ⏱ Just timer please (no schedule)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks Input Screen -->
+        <div id="tasksScreen" class="screen">
+            <button class="back-btn" onclick="goBack()">←</button>
+            <div class="screen-content">
+                <h2>Give me your tasks list!</h2>
+
+                <div class="start-picker">
+                    <label for="startDate" class="start-label">When do you want to start?</label>
+                    <div class="start-inputs">
+                        <input type="date" id="startDate" class="task-input">
+                        <input type="time" id="startTime" class="task-input" value="09:00">
+                    </div>
+                    <div class="muted">Default: Tomorrow at 9:00 AM</div>
+                </div>
+
+                <!-- Lightweight schedule preview (instant feedback while entering tasks) -->
+                <div id="schedulePreview" class="schedule-preview" aria-live="polite" role="status" style="margin-bottom:12px; font-size:13px; color:#51605A;"></div>
+                
+                <div class="tasks-two-column">
+                    <div class="tasks-list-container">
+                        <div id="tasksList" class="tasks-list tasks-grid">
+                            <!-- Tasks will be added here -->
+                        </div>
+                        <button class="add-task-btn" onclick="addTaskInput()">Add Task</button>
+                    </div>
+
+                    <!-- Quick-add panel (persistent on larger screens) -->
+                    <aside id="taskFormContainer" class="task-form-container quick-add" aria-label="Quick add task">
+                        <h3>Quick Add Task</h3>
+                        <input type="text" id="taskName" placeholder="Task name" class="task-input">
+                        <input type="datetime-local" id="taskDeadline" class="task-input">
+                        <div style="display:flex; gap:8px;">
+                            <input type="number" id="taskDuration" placeholder="Duration (hours)" class="task-input" step="0.5" style="flex:1; min-width:0;">
+                            <select id="taskType" class="task-input" style="width:160px;">
+                                <option value="task">Task</option>
+                                <option value="meeting">Meeting</option>
+                            </select>
+                        </div>
+                        <div style="display:flex; gap:8px; margin-top:8px;">
+                            <button onclick="saveTask()" class="save-btn">Save</button>
+                            <button onclick="clearTaskForm()" class="cancel-btn">Clear</button>
+                        </div>
+                        <div style="margin-top:12px; font-size:13px; color:var(--muted);">
+                            Tip: Add tasks quickly here — they’ll appear in the list immediately.
+                        </div>
+                    </aside>
+                </div>
+
+                <button class="next-btn" onclick="generateSchedule()">NEXT →</button>
+            </div>
+        </div>
+
+        <!-- Timer Screen -->
+        <div id="timerScreen" class="screen">
+            <button class="back-btn" onclick="goBack()">←</button>
+            <div class="screen-content">
+                <h2>Focus Timer</h2>
+                
+                <div id="timerModeSelector" class="timer-mode-selector">
+                    <button class="timer-mode-btn" onclick="selectTimerMode('pomodoro')">Pomodoro (25/5)</button>
+                    <button class="timer-mode-btn" onclick="selectTimerMode('simple')">Simple Timer</button>
+                </div>
+
+                <div id="simpleDurationInput" style="display: none;">
+                    <label class="start-label">Which task are you working on?</label>
+                    <select id="taskSelector" class="task-input" style="margin-bottom: 12px;">
+                        <option value="">-- Select a task --</option>
+                    </select>
+                    
+                    <label class="start-label">How long do you want to work? (minutes)</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" id="simpleDuration" placeholder="e.g., 60" class="task-input" style="flex: 1;" min="1" max="480">
+                        <button class="next-btn" onclick="startSimpleTimer()" style="margin: 0;">Start</button>
+                    </div>
+                </div>
+
+                <div id="timerContent" style="display: none;">
+                    <div id="currentTaskDisplay" class="current-task-display">
+                        <span id="currentTaskName">No task selected</span>
+                    </div>
+
+                    <div class="timer-display-container">
+                        <svg class="timer-circle" viewBox="0 0 200 200">
+                            <circle class="timer-circle-bg" cx="100" cy="100" r="95"></circle>
+                            <circle class="timer-circle-progress" id="timerProgress" cx="100" cy="100" r="95"></circle>
+                        </svg>
+                        <div class="timer-text">
+                            <div id="timerDisplay" class="timer-display">25:00</div>
+                            <div id="sessionLabel" class="session-label">Work</div>
+                        </div>
+                    </div>
+
+                    <div class="timer-controls">
+                        <button class="timer-btn" id="playPauseBtn" onclick="toggleTimer()">Start</button>
+                        <button class="timer-btn" onclick="resetTimer()">↺ Reset</button>
+                    </div>
+
+                    <div class="timer-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Total Time:</span>
+                            <span id="totalTime" class="stat-value">00:00</span>
+                        </div>
+                    </div>
+
+                    <button class="next-btn" onclick="goToScreen('tasksScreen')" style="margin-top: 12px;">Manage Tasks</button>
+                    <button class="next-btn" onclick="endTimer()" style="margin-top: 12px;">Done with Timer</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schedule Display Screen -->
+        <div id="scheduleScreen" class="screen">
+            <button class="back-btn" onclick="goBack()">←</button>
+            <div class="screen-content">
+                <h2>Your Schedule For Today</h2>
+                <button class="edit-btn" onclick="goToScreen('tasksScreen')">Edit this schedule</button>
+                <button class="edit-btn" onclick="startTimer()" style="background: #9DC183; color: white; margin-left: 10px;">Start Timer</button>
+                
+                <div class="schedule-container" id="scheduleContainer">
+                    <!-- Schedule will be generated here -->
+                </div>
+
+                <div class="schedule-actions">
+                    <button class="action-btn" onclick="goToScreen('planScreen')">I don't want a schedule anymore!</button>
+                    <button class="action-btn" onclick="goToScreen('tasksScreen')">Edit Tasks</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Survey Screen -->
+        <div id="surveyScreen" class="screen">
+            <button class="back-btn" onclick="goBack()">←</button>
+            <div class="screen-content">
+                <h2>How was your study session?</h2>
+                <p class="survey-subtitle">Help us understand your experience</p>
+                
+                <form class="survey-container" id="surveyForm">
+                    <!-- Focus Level -->
+                    <div class="survey-question">
+                        <label>How focused did you feel during your session?</label>
+                        <div class="rating-scale">
+                            <button type="button" class="rating-btn" onclick="setRating('focusLevel', 1)">1</button>
+                            <button type="button" class="rating-btn" onclick="setRating('focusLevel', 2)">2</button>
+                            <button type="button" class="rating-btn" onclick="setRating('focusLevel', 3)">3</button>
+                            <button type="button" class="rating-btn" onclick="setRating('focusLevel', 4)">4</button>
+                            <button type="button" class="rating-btn" onclick="setRating('focusLevel', 5)">5</button>
+                        </div>
+                        <small>1 = Not focused, 5 = Very focused</small>
+                    </div>
+
+                    <!-- Task Difficulty -->
+                    <div class="survey-question">
+                        <label>How difficult were your tasks?</label>
+                        <div class="rating-scale">
+                            <button type="button" class="rating-btn" onclick="setRating('taskDifficulty', 1)">1</button>
+                            <button type="button" class="rating-btn" onclick="setRating('taskDifficulty', 2)">2</button>
+                            <button type="button" class="rating-btn" onclick="setRating('taskDifficulty', 3)">3</button>
+                            <button type="button" class="rating-btn" onclick="setRating('taskDifficulty', 4)">4</button>
+                            <button type="button" class="rating-btn" onclick="setRating('taskDifficulty', 5)">5</button>
+                        </div>
+                        <small>1 = Very easy, 5 = Very difficult</small>
+                    </div>
+
+                    <!-- Workflow Clarity -->
+                    <div class="survey-question">
+                        <label>How clear was your workflow/plan?</label>
+                        <div class="rating-scale">
+                            <button type="button" class="rating-btn" onclick="setRating('workflowClarity', 1)">1</button>
+                            <button type="button" class="rating-btn" onclick="setRating('workflowClarity', 2)">2</button>
+                            <button type="button" class="rating-btn" onclick="setRating('workflowClarity', 3)">3</button>
+                            <button type="button" class="rating-btn" onclick="setRating('workflowClarity', 4)">4</button>
+                            <button type="button" class="rating-btn" onclick="setRating('workflowClarity', 5)">5</button>
+                        </div>
+                        <small>1 = Very unclear, 5 = Very clear</small>
+                    </div>
+
+                    <!-- Mood After -->
+                    <div class="survey-question">
+                        <label>How are you feeling now?</label>
+                        <div class="rating-scale">
+                            <button type="button" class="rating-btn" onclick="setRating('moodAfter', 1)">1</button>
+                            <button type="button" class="rating-btn" onclick="setRating('moodAfter', 2)">2</button>
+                            <button type="button" class="rating-btn" onclick="setRating('moodAfter', 3)">3</button>
+                            <button type="button" class="rating-btn" onclick="setRating('moodAfter', 4)">4</button>
+                            <button type="button" class="rating-btn" onclick="setRating('moodAfter', 5)">5</button>
+                        </div>
+                        <small>1 = Not good, 5 = Excellent</small>
+                    </div>
+
+                    <!-- Would Use Again -->
+                    <div class="survey-question">
+                        <label>Would you use this workflow again?</label>
+                        <div class="yes-no-buttons">
+                            <button type="button" class="yes-no-btn" onclick="setRating('wouldUseAgain', 'Yes')">Yes</button>
+                            <button type="button" class="yes-no-btn" onclick="setRating('wouldUseAgain', 'No')">No</button>
+                        </div>
+                    </div>
+
+                    <button type="button" class="next-btn" onclick="submitSurvey()" style="margin-top: 20px;">Submit & View Results</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="resultsScreen" class="screen">
+            <button class="back-btn" onclick="goToScreen('homeScreen')">←</button>
+            <div class="screen-content">
+                <h2>Your Study Sessions Summary</h2>
+                <p class="results-subtitle">Data collected across all trials</p>
+                
+                <div class="results-container" id="resultsContainer">
+                    <!-- Results will be generated here -->
+                </div>
+
+                <div class="csv-section">
+                    <button class="csv-btn" onclick="downloadCSV()">Download Data as CSV</button>
+                    <button class="csv-btn csv-btn-secondary" onclick="clearAllTrials(); alert('All trial data cleared.'); goToScreen('homeScreen');">Clear All Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
